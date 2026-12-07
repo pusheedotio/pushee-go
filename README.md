@@ -1,5 +1,7 @@
 # pushee-go
 
+[![CI](https://github.com/pusheedotio/pushee-go/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pusheedotio/pushee-go/actions/workflows/ci.yml)
+
 The Go server SDK for the [Pushee](https://pushee.io) REST API (`/api/v1`). Standard library only, Go 1.21+.
 
 Use it on your server with a REST key (`sk_...`). Never ship the REST key in an app or a web page.
