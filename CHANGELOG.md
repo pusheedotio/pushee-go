@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- `ImportCreateParams.Platform` and `AppIdentifier` are sent only when set (`omitempty`), so a OneSignal CSV import no longer sends empty strings the API rejects.
+
 ## 1.2.0
 
 - `Subscriber.OneSignalID`; `Subscriber.Status` can be `waiting` (a push subscription imported from the OneSignal dashboard export, not sendable until a device of the app takes it over; `AppIdentifier` is empty then).

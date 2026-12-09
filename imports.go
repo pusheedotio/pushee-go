@@ -45,8 +45,8 @@ func (im *Import) UnmarshalJSON(b []byte) error {
 
 // ImportParams is the JSON body of POST /imports (the CSV as a string).
 type ImportParams struct {
-	Platform      string         `json:"platform"` // ios or android
-	AppIdentifier string         `json:"app_identifier"`
+	Platform      string         `json:"platform,omitempty"` // ios or android; empty for a profiles (dashboard) export
+	AppIdentifier string         `json:"app_identifier,omitempty"`
 	CSV           string         `json:"csv"`
 	FileName      string         `json:"file_name,omitempty"`
 	Extra         map[string]any `json:"-"`

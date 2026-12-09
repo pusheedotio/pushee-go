@@ -93,6 +93,10 @@ func TestResourceRoutes(t *testing.T) {
 			_, err := c.Imports.Create(ctx, &ImportParams{Platform: "ios", AppIdentifier: "com.acme.app", CSV: "id,identifier\n"})
 			return err
 		}, "POST", "/imports", `{"platform":"ios","app_identifier":"com.acme.app","csv":"id,identifier\n"}`},
+		{"imports.create profiles", func(c *Client) error {
+			_, err := c.Imports.Create(ctx, &ImportParams{CSV: "external_id,onesignal_id\n"})
+			return err
+		}, "POST", "/imports", `{"csv":"external_id,onesignal_id\n"}`},
 		{"imports.get", func(c *Client) error { _, err := c.Imports.Get(ctx, "i1"); return err }, "GET", "/imports/i1", ""},
 		{"ping", func(c *Client) error { _, err := c.Ping(ctx); return err }, "GET", "/ping", ""},
 	}
