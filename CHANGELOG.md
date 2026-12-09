@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `Subscriber.OneSignalID`; `Subscriber.Status` can be `waiting` (a push subscription imported from the OneSignal dashboard export, not sendable until a device of the app takes it over; `AppIdentifier` is empty then).
+
 ## 1.1.0
 
 - `client.SMS`: `Send`, `Get` and `Cancel` for `/sms`. `Send` refuses `WithIdempotencyKey` (`ErrSMSIdempotencyKey`) and is never retried after a 5xx or a network error: the API keeps no idempotency record for SMS sends, so a retry could deliver twice.

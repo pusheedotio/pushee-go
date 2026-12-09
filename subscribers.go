@@ -11,18 +11,19 @@ import (
 type Subscriber struct {
 	ID                   string            `json:"id"`
 	Platform             string            `json:"platform"`
-	AppIdentifier        string            `json:"app_identifier"`
+	AppIdentifier        string            `json:"app_identifier"` // empty while Status is "waiting"
 	ExternalID           *string           `json:"external_id"`
 	IdentityVerified     bool              `json:"identity_verified"`
 	Language             *string           `json:"language"`
 	Country              *string           `json:"country"`
 	Timezone             *string           `json:"timezone"`
-	Status               string            `json:"status"`
+	Status               string            `json:"status"` // active, inactive or waiting (imported from OneSignal without a token, never sent to until a device takes it over)
 	NotificationsEnabled bool              `json:"notifications_enabled"`
 	SDKVersion           *string           `json:"sdk_version"`
 	AppVersion           *string           `json:"app_version"`
 	OSVersion            *string           `json:"os_version"`
 	DeviceModel          *string           `json:"device_model"`
+	OneSignalID          *string           `json:"onesignal_id"` // OneSignal subscription id of an imported subscriber
 	LastSeenAt           *time.Time        `json:"last_seen_at"`
 	CreatedAt            time.Time         `json:"created_at"`
 	Tags                 map[string]string `json:"tags"`
@@ -49,7 +50,7 @@ type SubscriberListParams struct {
 	Cursor           string
 	ExternalID       string
 	IdentityVerified *bool
-	Status           string // active or inactive
+	Status           string // active, inactive or waiting
 	Platform         string // ios, android or web
 	TagKey           string // together with TagValue
 	TagValue         string
