@@ -36,4 +36,5 @@ const (
 	ScopeAnalyticsRead       = "analytics:read"
 	ScopeInboxRead           = "inbox:read"
 	ScopeInboxWrite          = "inbox:write"
+	ScopeAIWrite             = "ai:write"
 )

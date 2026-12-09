@@ -22,7 +22,7 @@ import (
 )
 
 // Version is the SDK version, sent in the User-Agent header.
-const Version = "1.1.0"
+const Version = "1.2.0"
 
 // apiURL is the Pushee REST API every request goes to.
 const apiURL = "https://pushee.io/api/v1"

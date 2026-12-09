@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
 - `Subscriber.OneSignalID`; `Subscriber.Status` can be `waiting` (a push subscription imported from the OneSignal dashboard export, not sendable until a device of the app takes it over; `AppIdentifier` is empty then).
+- `ScopeAIWrite` (`ai:write`: the AI writer, segment builder and result insights).
 
 ## 1.1.0
 
