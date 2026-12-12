@@ -293,3 +293,18 @@ func (s *NotificationsService) PickWinner(ctx context.Context, id, variant strin
 	}
 	return &out, nil
 }
+
+// RetryFailedResult is the answer of POST /notifications/{id}/retry-failed.
+type RetryFailedResult struct {
+	// Retried is the number of failed deliveries queued again.
+	Retried int `json:"retried"`
+	// NotRetryable is the number of failed deliveries that cannot be retried
+	// (for example an invalid token).
+	NotRetryable int          `json:"not_retryable"`
+	Notification Notification `json:"notification"`
+}
+
+// RetryFailed sends the failed deliveries of a finished notification again.
+func (s *NotificationsService) RetryFailed(ctx context.Context, id string, opts ...RequestOption) (*RetryFailedResult, error) {
+	return callOne[RetryFailedResult](ctx, s.c, http.MethodPost, "/notifications/"+escapePath(id)+"/retry-failed", nil, nil, newRequestConfig(opts))
+}

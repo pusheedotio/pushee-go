@@ -136,3 +136,55 @@ func (s *UsersService) GetErasure(ctx context.Context, id string, opts ...Reques
 	}
 	return &out, nil
 }
+
+// ConsentSubject is what a consent event is about.
+type ConsentSubject struct {
+	Type string `json:"type"` // subscriber, email_contact or sms_subscriber
+	ID   string `json:"id"`
+}
+
+// ConsentEvent is one grant or revocation of consent.
+type ConsentEvent struct {
+	ID         string         `json:"id"`
+	Channel    string         `json:"channel"` // push, email or sms
+	Subject    ConsentSubject `json:"subject"`
+	ExternalID *string        `json:"external_id"`
+	Purpose    string         `json:"purpose"`
+	Action     string         `json:"action"` // granted or revoked
+	Source     string         `json:"source"`
+	Metadata   map[string]any `json:"metadata"`
+	OccurredAt time.Time      `json:"occurred_at"`
+	RecordedAt *time.Time     `json:"recorded_at"`
+}
+
+// UserConsent is the consent history of a user, newest first.
+type UserConsent struct {
+	ExternalID string         `json:"external_id"`
+	Data       []ConsentEvent `json:"data"`
+	HasMore    bool           `json:"has_more"`
+}
+
+// UserConsentParams filters GET /users/{external_id}/consent.
+type UserConsentParams struct {
+	Purpose string
+	Channel string // push, email or sms
+	Limit   int
+}
+
+// GetConsent returns the consent history of a user.
+func (s *UsersService) GetConsent(ctx context.Context, externalID string, params *UserConsentParams, opts ...RequestOption) (*UserConsent, error) {
+	p := nonNil(params)
+	q := newQuery().str("purpose", p.Purpose).str("channel", p.Channel).int("limit", p.Limit)
+	return callOne[UserConsent](ctx, s.c, http.MethodGet, "/users/"+escapePath(externalID)+"/consent", q.v, nil, newRequestConfig(opts))
+}
+
+// Merge merges the user externalID into the user into, in the background:
+// devices, events, inbox, aliases, email contacts and SMS numbers move, and
+// externalID no longer exists afterwards (into need not exist yet). Poll
+// SubscriberOperations.Get with the returned id.
+func (s *UsersService) Merge(ctx context.Context, externalID, into string, opts ...RequestOption) (*SubscriberOperation, error) {
+	body := struct {
+		Into string `json:"into"`
+	}{into}
+	return callOne[SubscriberOperation](ctx, s.c, http.MethodPost, "/users/"+escapePath(externalID)+"/merge", nil, body, newRequestConfig(opts))
+}

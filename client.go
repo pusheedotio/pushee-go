@@ -22,7 +22,7 @@ import (
 )
 
 // Version is the SDK version, sent in the User-Agent header.
-const Version = "1.2.1"
+const Version = "1.3.0"
 
 // apiURL is the Pushee REST API every request goes to.
 const apiURL = "https://pushee.io/api/v1"
@@ -45,6 +45,18 @@ type Client struct {
 	Webhooks      *WebhooksService
 	Imports       *ImportsService
 	SMS           *SMSService
+
+	Media                *MediaService
+	Recurrences          *RecurrencesService
+	InAppMessages        *InAppMessagesService
+	Inbox                *InboxService
+	SubscriberOperations *SubscriberOperationsService
+	WhatsApp             *WhatsAppService
+	Journeys             *JourneysService
+	Emails               *EmailsService
+	EmailContacts        *EmailContactsService
+	LiveActivities       *LiveActivitiesService
+	Attributes           *AttributesService
 
 	apiKey        string
 	baseURL       string // apiURL; replaced in tests
@@ -133,7 +145,18 @@ func NewClient(apiKey string, opts ...Option) *Client {
 	c.Events = &EventsService{c}
 	c.Webhooks = &WebhooksService{c}
 	c.Imports = &ImportsService{c}
-	c.SMS = &SMSService{c}
+	c.SMS = &SMSService{c: c, Subscribers: &SMSSubscribersService{c}}
+	c.Media = &MediaService{c}
+	c.Recurrences = &RecurrencesService{c}
+	c.InAppMessages = &InAppMessagesService{c}
+	c.Inbox = &InboxService{c}
+	c.SubscriberOperations = &SubscriberOperationsService{c}
+	c.WhatsApp = &WhatsAppService{c: c, Subscribers: &WhatsAppSubscribersService{c}}
+	c.Journeys = &JourneysService{c}
+	c.Emails = &EmailsService{c}
+	c.EmailContacts = &EmailContactsService{c}
+	c.LiveActivities = &LiveActivitiesService{c}
+	c.Attributes = &AttributesService{c}
 	return c
 }
 

@@ -26,7 +26,7 @@ client := pushee.NewClient("sk_your_rest_key")
 | `WithMaxRetries(n)` | 2 | Retries after the first attempt (up to 3 attempts) |
 | `WithMaxRetryDelay(d)` | 60 s | Longest `Retry-After` the client waits for |
 | `WithHTTPClient(hc)` | `&http.Client{}` | Proxies, custom transports, tests |
-| `WithUserAgent(s)` | | Appended to `User-Agent: pushee-go/1.0.0` |
+| `WithUserAgent(s)` | | Appended to `User-Agent: pushee-go/1.3.0` |
 
 An empty API key falls back to `$PUSHEE_API_KEY`. Every method takes a `context.Context` first and accepts per-request options (`WithIdempotencyKey`, `WithHeader`, `CaptureResponse`).
 
@@ -48,6 +48,19 @@ n, err = client.Notifications.Get(ctx, n.ID)
 n, err = client.Notifications.Cancel(ctx, n.ID)
 n, err = client.Notifications.PickWinner(ctx, abTestID, "B") // "" sends the current leader
 page, err := client.Notifications.List(ctx, &pushee.NotificationListParams{Status: "sent", Limit: 50})
+res, err := client.Notifications.RetryFailed(ctx, n.ID) // res.Retried, res.NotRetryable
+```
+
+Images: upload the bytes (JPEG, PNG, GIF or WebP, at most 5 MiB) and use the URL as `ImageURL`. `UploadReader` takes an `io.Reader`, `UploadData` a base64 string or a `data:` URL.
+
+```go
+img, err := os.ReadFile("banner.png")
+media, err := client.Media.Upload(ctx, img)
+n, err = client.Notifications.Create(ctx, &pushee.NotificationParams{
+	Title:    "New arrivals",
+	ImageURL: media.URL,
+	All:      true,
+})
 ```
 
 Targeting: set exactly one of `All`, `SubscriberIDs`, `ExternalIDs`, `SegmentID` or `Filters`. A/B tests use `Variants` and `ABTest`. Fields the struct does not know yet go in `Extra`; they are merged into the JSON body (a `nil` value is sent as `null`):
@@ -79,6 +92,50 @@ seg, err := client.Segments.Create(ctx, &pushee.SegmentParams{
 seg, err = client.Segments.Get(ctx, seg.ID) // with EstimatedCount
 ```
 
+## Recurring notifications
+
+```go
+rec, err := client.Recurrences.Create(ctx, &pushee.RecurrenceParams{
+	Name:       "Weekly digest",
+	TemplateID: tpl.ID,
+	SegmentID:  seg.ID,
+	Schedule:   &pushee.RecurrenceSchedule{Frequency: "weekly", Weekdays: []string{"mon"}, Time: "09:00", LocalTime: true},
+})
+rec, err = client.Recurrences.Pause(ctx, rec.ID)
+rec, err = client.Recurrences.Resume(ctx, rec.ID)
+rec, err = client.Recurrences.Update(ctx, rec.ID, &pushee.RecurrenceParams{Name: "Monday digest"})
+list, err := client.Recurrences.List(ctx)
+err = client.Recurrences.Delete(ctx, rec.ID)
+```
+
+## In-app messages and inbox
+
+```go
+msg, err := client.InAppMessages.Create(ctx, &pushee.InAppMessageParams{
+	Name:      "Welcome",
+	Status:    "active",
+	Triggers:  []pushee.InAppTrigger{{Type: "session_start"}},
+	Frequency: &pushee.InAppFrequency{Type: "once"},
+	Content: &pushee.InAppContent{Layout: "modal", Title: "Welcome!", Buttons: []pushee.InAppButton{
+		{ID: "ok", Label: "Let's go", Action: pushee.InAppAction{Type: "dismiss"}},
+	}},
+})
+msg, err = client.InAppMessages.Update(ctx, msg.ID, &pushee.InAppMessageParams{Status: "paused"})
+page, err := client.InAppMessages.List(ctx, &pushee.InAppMessageListParams{Status: "active"})
+
+inbox, err := client.Inbox.List(ctx, &pushee.InboxListParams{ExternalID: "user-42", Unread: pushee.Bool(true)}) // inbox.UnreadCount
+item, err := client.Inbox.Update(ctx, inbox.Data[0].ID, &pushee.InboxUpdateParams{Read: true})
+err = client.Inbox.Delete(ctx, item.ID)
+```
+
+## Attributes
+
+```go
+attr, err := client.Attributes.Create(ctx, &pushee.AttributeCreateParams{Key: "seats", Type: "number"})
+attr, err = client.Attributes.Get(ctx, attr.ID) // NonconformingCount
+attrs, err := client.Attributes.List(ctx)
+```
+
 ## Subscribers and users
 
 ```go
@@ -93,6 +150,14 @@ aliases, err := client.Users.UpdateAliases(ctx, "user-42", map[string]any{"crm_i
 export, err := client.Users.Export(ctx, "user-42")
 erasure, err := client.Users.Erase(ctx, "user-42")
 erasure, err = client.Users.GetErasure(ctx, erasure.ID) // poll until Status == "completed"
+consent, err := client.Users.GetConsent(ctx, "user-42", &pushee.UserConsentParams{Channel: "email"})
+
+op, err := client.Users.Merge(ctx, "guest-7", "user-42") // guest-7 is merged into user-42
+op, err = client.SubscriberOperations.Get(ctx, op.ID)    // poll until Status == "completed"
+op, err = client.SubscriberOperations.Start(ctx, &pushee.SubscriberOperationParams{
+	Type: "tag", Key: "plan", Value: "pro",
+	Selection: pushee.BulkSelection{Mode: "ids", IDs: []string{"01j...", "01k..."}},
+})
 ```
 
 ## Events, webhooks, imports, ping
@@ -127,9 +192,77 @@ sms, err = client.SMS.Cancel(ctx, sms.ID)
 
 `SMS.Send` has no idempotency on the server: it refuses `WithIdempotencyKey` (`ErrSMSIdempotencyKey`) and is never retried after a `5xx` or a network error; check `SMS.Get` before sending again.
 
+```go
+msgs, err := client.SMS.Messages(ctx, sms.ID, nil) // one message per recipient
+
+num, err := client.SMS.Subscribers.Create(ctx, &pushee.SMSSubscriberCreateParams{Phone: "+4915112345678", ExternalID: "user-42"})
+num, err = client.SMS.Subscribers.UpdateTags(ctx, num.ID, map[string]any{"plan": "pro"})
+num, err = client.SMS.Subscribers.Update(ctx, num.ID, &pushee.SMSSubscriberUpdateParams{Status: "unsubscribed"})
+it := client.SMS.Subscribers.Iter(ctx, &pushee.SMSSubscriberListParams{Status: "subscribed"})
+```
+
+## WhatsApp
+
+```go
+wa, err := client.WhatsApp.Send(ctx, &pushee.WhatsAppMessageParams{
+	ExternalID: "user-42",
+	Template: &pushee.WhatsAppTemplateRef{Name: "order_shipped", Language: "en_US",
+		Parameters: &pushee.WhatsAppTemplateParameters{Body: []string{"#1042"}}},
+})
+wa, err = client.WhatsApp.Get(ctx, wa.ID)
+templates, err := client.WhatsApp.ListTemplates(ctx, "APPROVED")
+
+sub, err := client.WhatsApp.Subscribers.Create(ctx, &pushee.WhatsAppSubscriberParams{Phone: "+4915112345678", OptIn: true})
+sub, err = client.WhatsApp.Subscribers.OptOut(ctx, sub.ID)
+```
+
+Like `SMS.Send`, `WhatsApp.Send` refuses `WithIdempotencyKey` (`ErrWhatsAppIdempotencyKey`) and is never retried after a `5xx` or a network error.
+
+## Email
+
+```go
+email, err := client.Emails.Create(ctx, &pushee.EmailParams{
+	Subject: "Your receipt",
+	HTML:    "<p>Thanks for your order.</p>",
+	To:      []string{"ada@example.com"},
+})
+email, err = client.Emails.Get(ctx, email.ID) // email.Counts
+email, err = client.Emails.Cancel(ctx, email.ID)
+
+contact, err := client.EmailContacts.Create(ctx, &pushee.EmailContactCreateParams{Email: "ada@example.com", ExternalID: "user-42", Subscribed: pushee.Bool(true)})
+contact, err = client.EmailContacts.Update(ctx, contact.ID, &pushee.EmailContactUpdateParams{Name: pushee.String("Ada")})
+err = client.EmailContacts.Delete(ctx, contact.ID)
+```
+
+`Emails.Create` sends a random `Idempotency-Key` when you pass none, like `Notifications.Create`.
+
+## Journeys
+
+```go
+journeys, err := client.Journeys.List(ctx, &pushee.JourneyListParams{Status: "active"})
+results, err := client.Journeys.Enroll(ctx, journeyID, pushee.JourneyTarget{ExternalID: "user-42"})
+exit, err := client.Journeys.Exit(ctx, journeyID, pushee.JourneyTarget{SubscriberID: "01j..."})
+stats, err := client.Journeys.Stats(ctx, journeyID)
+```
+
+## Live Activities
+
+```go
+upd, err := client.LiveActivities.Start(ctx, "DeliveryAttributes", &pushee.LiveActivityStartParams{
+	ActivityID:   "order-1042",
+	ContentState: map[string]any{"eta_minutes": 25},
+	ExternalIDs:  []string{"user-42"},
+})
+upd, err = client.LiveActivities.Update(ctx, "order-1042", &pushee.LiveActivityUpdateParams{ContentState: map[string]any{"eta_minutes": 5}})
+upd, err = client.LiveActivities.End(ctx, "order-1042", nil)
+la, err := client.LiveActivities.Get(ctx, "order-1042")
+```
+
+`Start`, `Update` and `End` send a random `Idempotency-Key` when you pass none.
+
 ## Pagination
 
-Notifications and subscribers are cursor lists. `List` returns one `*Page[T]` (`Data`, `NextCursor`, `HasMore()`); `Iter` walks every page; `ListAll` collects everything.
+Notifications, subscribers, in-app messages, inbox, journeys, emails, email contacts, SMS and WhatsApp subscribers are cursor lists. `List` returns one `*Page[T]` (`Data`, `NextCursor`, `HasMore()`); `Iter` walks every page; `ListAll` collects everything.
 
 ```go
 it := client.Subscribers.Iter(ctx, &pushee.SubscriberListParams{Platform: "ios", TagKey: "plan", TagValue: "pro"})
@@ -142,7 +275,7 @@ if err := it.Err(); err != nil {
 }
 ```
 
-Templates, segments and webhooks are returned in one answer.
+Templates, segments, webhooks, recurrences and attributes are returned in one answer.
 
 ## Errors
 
@@ -217,9 +350,9 @@ hash := pushee.IdentityHash("user-42", os.Getenv("PUSHEE_IDENTITY_SECRET"))
 
 Give it to the signed-in user's app, which sends it with the external id.
 
-## Not covered yet
+## API reference
 
-SMS subscribers, email, journeys and Live Activities have no typed methods in this version. Until they do, reach them over HTTP directly ([API reference](https://pushee.io/docs/rest-api)).
+Every endpoint and field: [pushee.io/docs/rest-api](https://pushee.io/docs/rest-api).
 
 ## Development
 

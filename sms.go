@@ -56,8 +56,12 @@ type SMS struct {
 	Raw               json.RawMessage `json:"-"`
 }
 
-// SMSService handles /sms.
-type SMSService struct{ c *Client }
+// SMSService handles /sms. Subscribers handles /sms/subscribers.
+type SMSService struct {
+	c *Client
+
+	Subscribers *SMSSubscribersService
+}
 
 type smsEnvelope struct {
 	Data json.RawMessage `json:"data"`

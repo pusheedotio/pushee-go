@@ -313,3 +313,42 @@ func marshalWithExtra(v any, extra map[string]any) ([]byte, error) {
 	}
 	return json.Marshal(m)
 }
+
+// callOne decodes a JSON object answer into a new T.
+func callOne[T any](ctx context.Context, c *Client, method, path string, query url.Values, body any, rc *requestConfig) (*T, error) {
+	var out T
+	if err := c.call(ctx, method, path, query, body, &out, rc); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// callData decodes the "data" member of a {"data": {...}} answer into a new T.
+func callData[T any](ctx context.Context, c *Client, method, path string, query url.Values, body any, rc *requestConfig) (*T, error) {
+	var env struct {
+		Data T `json:"data"`
+	}
+	if err := c.call(ctx, method, path, query, body, &env, rc); err != nil {
+		return nil, err
+	}
+	return &env.Data, nil
+}
+
+// withIdempotencyKey returns the request config of opts with a random
+// Idempotency-Key when none was given.
+func withIdempotencyKey(opts []RequestOption) *requestConfig {
+	rc := newRequestConfig(opts)
+	if rc.idempotencyKey == "" {
+		rc.idempotencyKey = newIdempotencyKey()
+	}
+	return rc
+}
+
+// keepRaw unmarshals b into a (the alias type of a response struct) and
+// returns a copy of b for its Raw field.
+func keepRaw(b []byte, a any) (json.RawMessage, error) {
+	if err := json.Unmarshal(b, a); err != nil {
+		return nil, err
+	}
+	return append(json.RawMessage(nil), b...), nil
+}

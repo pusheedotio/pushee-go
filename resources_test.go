@@ -99,6 +99,131 @@ func TestResourceRoutes(t *testing.T) {
 		}, "POST", "/imports", `{"csv":"external_id,onesignal_id\n"}`},
 		{"imports.get", func(c *Client) error { _, err := c.Imports.Get(ctx, "i1"); return err }, "GET", "/imports/i1", ""},
 		{"ping", func(c *Client) error { _, err := c.Ping(ctx); return err }, "GET", "/ping", ""},
+
+		{"notifications.retryFailed", func(c *Client) error { _, err := c.Notifications.RetryFailed(ctx, "n1"); return err }, "POST", "/notifications/n1/retry-failed", ""},
+		{"media.uploadData", func(c *Client) error { _, err := c.Media.UploadData(ctx, "data:image/png;base64,iVBO"); return err }, "POST", "/media", `{"data":"data:image/png;base64,iVBO"}`},
+
+		{"recurrences.list", func(c *Client) error { _, err := c.Recurrences.List(ctx); return err }, "GET", "/recurrences", ""},
+		{"recurrences.create", func(c *Client) error {
+			_, err := c.Recurrences.Create(ctx, &RecurrenceParams{Name: "Daily", Title: "Hi", All: true, Schedule: &RecurrenceSchedule{Frequency: "weekly", Time: "09:00", Weekdays: []string{"mon"}, LocalTime: true}})
+			return err
+		}, "POST", "/recurrences", `{"name":"Daily","title":"Hi","all":true,"schedule":{"frequency":"weekly","time":"09:00","weekdays":["mon"],"local_time":true}}`},
+		{"recurrences.get", func(c *Client) error { _, err := c.Recurrences.Get(ctx, "r1"); return err }, "GET", "/recurrences/r1", ""},
+		{"recurrences.update", func(c *Client) error {
+			_, err := c.Recurrences.Update(ctx, "r1", &RecurrenceParams{Name: "R2"})
+			return err
+		}, "PATCH", "/recurrences/r1", `{"name":"R2"}`},
+		{"recurrences.delete", func(c *Client) error { return c.Recurrences.Delete(ctx, "r1") }, "DELETE", "/recurrences/r1", ""},
+		{"recurrences.pause", func(c *Client) error { _, err := c.Recurrences.Pause(ctx, "r1"); return err }, "POST", "/recurrences/r1/pause", ""},
+		{"recurrences.resume", func(c *Client) error { _, err := c.Recurrences.Resume(ctx, "r1"); return err }, "POST", "/recurrences/r1/resume", ""},
+
+		{"inAppMessages.list", func(c *Client) error { _, err := c.InAppMessages.List(ctx, nil); return err }, "GET", "/in-app-messages", ""},
+		{"inAppMessages.create", func(c *Client) error {
+			_, err := c.InAppMessages.Create(ctx, &InAppMessageParams{
+				Name:      "Welcome",
+				Triggers:  []InAppTrigger{{Type: "session_start"}},
+				Frequency: &InAppFrequency{Type: "once"},
+				Content:   &InAppContent{Layout: "modal", Title: "Hi", Buttons: []InAppButton{{ID: "ok", Label: "OK", Action: InAppAction{Type: "dismiss"}}}},
+			})
+			return err
+		}, "POST", "/in-app-messages", `{"name":"Welcome","triggers":[{"type":"session_start"}],"frequency":{"type":"once"},"content":{"layout":"modal","title":"Hi","buttons":[{"id":"ok","label":"OK","action":{"type":"dismiss"}}]}}`},
+		{"inAppMessages.get", func(c *Client) error { _, err := c.InAppMessages.Get(ctx, "m1"); return err }, "GET", "/in-app-messages/m1", ""},
+		{"inAppMessages.update", func(c *Client) error {
+			_, err := c.InAppMessages.Update(ctx, "m1", &InAppMessageParams{Status: "paused"})
+			return err
+		}, "PATCH", "/in-app-messages/m1", `{"status":"paused"}`},
+		{"inAppMessages.delete", func(c *Client) error { return c.InAppMessages.Delete(ctx, "m1") }, "DELETE", "/in-app-messages/m1", ""},
+
+		{"inbox.get", func(c *Client) error { _, err := c.Inbox.Get(ctx, "i1"); return err }, "GET", "/inbox/i1", ""},
+		{"inbox.update", func(c *Client) error {
+			_, err := c.Inbox.Update(ctx, "i1", &InboxUpdateParams{Read: false})
+			return err
+		}, "PATCH", "/inbox/i1", `{"read":false}`},
+		{"inbox.delete", func(c *Client) error { return c.Inbox.Delete(ctx, "i1") }, "DELETE", "/inbox/i1", ""},
+
+		{"subscriberOperations.start", func(c *Client) error {
+			_, err := c.SubscriberOperations.Start(ctx, &SubscriberOperationParams{Type: "tag", Key: "plan", Value: "pro", Selection: BulkSelection{Mode: "ids", IDs: []string{"s1"}}})
+			return err
+		}, "POST", "/subscriber-operations", `{"type":"tag","key":"plan","value":"pro","selection":{"mode":"ids","ids":["s1"]}}`},
+		{"subscriberOperations.get", func(c *Client) error { _, err := c.SubscriberOperations.Get(ctx, "o1"); return err }, "GET", "/subscriber-operations/o1", ""},
+		{"users.merge", func(c *Client) error { _, err := c.Users.Merge(ctx, "user/42", "user-43"); return err }, "POST", "/users/user%2F42/merge", `{"into":"user-43"}`},
+		{"users.getConsent", func(c *Client) error { _, err := c.Users.GetConsent(ctx, "user/42", nil); return err }, "GET", "/users/user%2F42/consent", ""},
+
+		{"whatsapp.send", func(c *Client) error {
+			_, err := c.WhatsApp.Send(ctx, &WhatsAppMessageParams{ExternalID: "user-42", Template: &WhatsAppTemplateRef{Name: "order_shipped", Language: "en_US", Parameters: &WhatsAppTemplateParameters{Body: []string{"1042"}}}})
+			return err
+		}, "POST", "/whatsapp/messages", `{"external_id":"user-42","template":{"name":"order_shipped","language":"en_US","parameters":{"body":["1042"]}}}`},
+		{"whatsapp.get", func(c *Client) error { _, err := c.WhatsApp.Get(ctx, "w1"); return err }, "GET", "/whatsapp/messages/w1", ""},
+		{"whatsapp.listTemplates", func(c *Client) error { _, err := c.WhatsApp.ListTemplates(ctx, ""); return err }, "GET", "/whatsapp/templates", ""},
+		{"whatsapp.subscribers.list", func(c *Client) error { _, err := c.WhatsApp.Subscribers.List(ctx, nil); return err }, "GET", "/whatsapp/subscribers", ""},
+		{"whatsapp.subscribers.create", func(c *Client) error {
+			_, err := c.WhatsApp.Subscribers.Create(ctx, &WhatsAppSubscriberParams{Phone: "+4915112345678", OptIn: true})
+			return err
+		}, "POST", "/whatsapp/subscribers", `{"phone":"+4915112345678","opt_in":true}`},
+		{"whatsapp.subscribers.get", func(c *Client) error { _, err := c.WhatsApp.Subscribers.Get(ctx, "ws1"); return err }, "GET", "/whatsapp/subscribers/ws1", ""},
+		{"whatsapp.subscribers.delete", func(c *Client) error { return c.WhatsApp.Subscribers.Delete(ctx, "ws1") }, "DELETE", "/whatsapp/subscribers/ws1", ""},
+		{"whatsapp.subscribers.optOut", func(c *Client) error { _, err := c.WhatsApp.Subscribers.OptOut(ctx, "ws1"); return err }, "POST", "/whatsapp/subscribers/ws1/opt-out", ""},
+
+		{"journeys.list", func(c *Client) error { _, err := c.Journeys.List(ctx, nil); return err }, "GET", "/journeys", ""},
+		{"journeys.get", func(c *Client) error { _, err := c.Journeys.Get(ctx, "j1"); return err }, "GET", "/journeys/j1", ""},
+		{"journeys.stats", func(c *Client) error { _, err := c.Journeys.Stats(ctx, "j1"); return err }, "GET", "/journeys/j1/stats", ""},
+		{"journeys.enroll", func(c *Client) error {
+			_, err := c.Journeys.Enroll(ctx, "j1", JourneyTarget{ExternalID: "user-42"})
+			return err
+		}, "POST", "/journeys/j1/enroll", `{"external_id":"user-42"}`},
+		{"journeys.exit", func(c *Client) error {
+			_, err := c.Journeys.Exit(ctx, "j1", JourneyTarget{SubscriberID: "s1"})
+			return err
+		}, "POST", "/journeys/j1/exit", `{"subscriber_id":"s1"}`},
+
+		{"emails.list", func(c *Client) error { _, err := c.Emails.List(ctx, nil); return err }, "GET", "/emails", ""},
+		{"emails.get", func(c *Client) error { _, err := c.Emails.Get(ctx, "e1"); return err }, "GET", "/emails/e1", ""},
+		{"emails.cancel", func(c *Client) error { _, err := c.Emails.Cancel(ctx, "e1"); return err }, "POST", "/emails/e1/cancel", ""},
+		{"emailContacts.list", func(c *Client) error { _, err := c.EmailContacts.List(ctx, nil); return err }, "GET", "/email-contacts", ""},
+		{"emailContacts.create", func(c *Client) error {
+			_, err := c.EmailContacts.Create(ctx, &EmailContactCreateParams{Email: "ada@example.com", ExternalID: "user-42", Subscribed: Bool(true)})
+			return err
+		}, "POST", "/email-contacts", `{"email":"ada@example.com","external_id":"user-42","subscribed":true}`},
+		{"emailContacts.get", func(c *Client) error { _, err := c.EmailContacts.Get(ctx, "c1"); return err }, "GET", "/email-contacts/c1", ""},
+		{"emailContacts.update", func(c *Client) error {
+			_, err := c.EmailContacts.Update(ctx, "c1", &EmailContactUpdateParams{Name: String("Ada"), Extra: map[string]any{"language": nil}})
+			return err
+		}, "PATCH", "/email-contacts/c1", `{"language":null,"name":"Ada"}`},
+		{"emailContacts.delete", func(c *Client) error { return c.EmailContacts.Delete(ctx, "c1") }, "DELETE", "/email-contacts/c1", ""},
+
+		{"liveActivities.get", func(c *Client) error { _, err := c.LiveActivities.Get(ctx, "order-1042"); return err }, "GET", "/live-activities/order-1042", ""},
+		{"liveActivities.getUpdate", func(c *Client) error { _, err := c.LiveActivities.GetUpdate(ctx, "u1"); return err }, "GET", "/live-activity-updates/u1", ""},
+		{"liveActivities.end", func(c *Client) error { _, err := c.LiveActivities.End(ctx, "order-1042", nil); return err }, "POST", "/live-activities/order-1042/end", `{}`},
+
+		{"attributes.list", func(c *Client) error { _, err := c.Attributes.List(ctx); return err }, "GET", "/attributes", ""},
+		{"attributes.create", func(c *Client) error {
+			_, err := c.Attributes.Create(ctx, &AttributeCreateParams{Key: "plan_seats", Type: "number"})
+			return err
+		}, "POST", "/attributes", `{"key":"plan_seats","type":"number"}`},
+		{"attributes.get", func(c *Client) error { _, err := c.Attributes.Get(ctx, "a1"); return err }, "GET", "/attributes/a1", ""},
+		{"attributes.update", func(c *Client) error {
+			_, err := c.Attributes.Update(ctx, "a1", &AttributeUpdateParams{Description: String("Seats")})
+			return err
+		}, "PATCH", "/attributes/a1", `{"description":"Seats"}`},
+		{"attributes.delete", func(c *Client) error { return c.Attributes.Delete(ctx, "a1") }, "DELETE", "/attributes/a1", ""},
+
+		{"sms.subscribers.list", func(c *Client) error { _, err := c.SMS.Subscribers.List(ctx, nil); return err }, "GET", "/sms/subscribers", ""},
+		{"sms.subscribers.create", func(c *Client) error {
+			_, err := c.SMS.Subscribers.Create(ctx, &SMSSubscriberCreateParams{Phone: "+4915112345678", Purpose: "marketing"})
+			return err
+		}, "POST", "/sms/subscribers", `{"phone":"+4915112345678","purpose":"marketing"}`},
+		{"sms.subscribers.get", func(c *Client) error { _, err := c.SMS.Subscribers.Get(ctx, "p1"); return err }, "GET", "/sms/subscribers/p1", ""},
+		{"sms.subscribers.update", func(c *Client) error {
+			_, err := c.SMS.Subscribers.Update(ctx, "p1", &SMSSubscriberUpdateParams{Status: "unsubscribed"})
+			return err
+		}, "PATCH", "/sms/subscribers/p1", `{"status":"unsubscribed"}`},
+		{"sms.subscribers.delete", func(c *Client) error { return c.SMS.Subscribers.Delete(ctx, "p1") }, "DELETE", "/sms/subscribers/p1", ""},
+		{"sms.subscribers.updateTags", func(c *Client) error {
+			_, err := c.SMS.Subscribers.UpdateTags(ctx, "p1", map[string]any{"plan": "pro", "old": nil})
+			return err
+		}, "PUT", "/sms/subscribers/p1/tags", `{"tags":{"old":null,"plan":"pro"}}`},
+		{"sms.subscribers.setExternalId clear", func(c *Client) error { _, err := c.SMS.Subscribers.SetExternalID(ctx, "p1", nil); return err }, "PUT", "/sms/subscribers/p1/external-id", `{"external_id":null}`},
+		{"sms.messages", func(c *Client) error { _, err := c.SMS.Messages(ctx, "01s", nil); return err }, "GET", "/sms/01s/messages", ""},
 	}
 
 	for _, tc := range cases {

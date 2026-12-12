@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.3.0
+
+- `client.Media.Upload` (also `UploadReader`, `UploadData` for base64 or `data:` URLs): upload an image and use its URL as `ImageURL`.
+- `Notifications.RetryFailed`.
+- `client.Recurrences`: `List`, `Create`, `Get`, `Update`, `Delete`, `Pause`, `Resume` (recurring notifications).
+- `client.InAppMessages`: `List`, `Iter`, `ListAll`, `Create`, `Get`, `Update`, `Delete`.
+- `client.Inbox`: `List` (with `UnreadCount`), `Iter`, `ListAll`, `Get`, `Update`, `Delete`.
+- `client.SubscriberOperations`: `Start`, `Get`; `Users.Merge` and `Users.GetConsent`.
+- `client.Journeys`: `List`, `Iter`, `ListAll`, `Get`, `Stats`, `Enroll`, `Exit`.
+- `client.Emails` (`Create` with an automatic `Idempotency-Key`, `List`, `Iter`, `ListAll`, `Get`, `Cancel`) and `client.EmailContacts` (CRUD).
+- `client.LiveActivities`: `Get`, `GetUpdate`, `Start`, `Update`, `End` (automatic `Idempotency-Key`).
+- `client.SMS.Subscribers` (CRUD, `UpdateTags`, `SetExternalID`) and `SMS.Messages` / `SMS.IterMessages`.
+- `client.WhatsApp`: `Send`, `Get`, `ListTemplates`, and `Subscribers` (`List`, `Create`, `Get`, `Delete`, `OptOut`). `Send` refuses `WithIdempotencyKey` (`ErrWhatsAppIdempotencyKey`) and is never retried after a 5xx or a network error.
+- `client.Attributes`: `List`, `Create`, `Get`, `Update`, `Delete` (typed customer attributes).
+- Scope constants `ScopeAttributesRead`, `ScopeAttributesWrite`, `ScopeWhatsAppRead`, `ScopeWhatsAppWrite`, `ScopeChatRead`, `ScopeChatWrite`, `ScopeConfigRead`, `ScopeConfigWrite`.
+- No dependency changes (standard library only).
+
 ## 1.2.1
 
 - `ImportCreateParams.Platform` and `AppIdentifier` are sent only when set (`omitempty`), so a OneSignal CSV import no longer sends empty strings the API rejects.
